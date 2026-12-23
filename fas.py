@@ -17,7 +17,8 @@ BOX_MIN, BOX_MAX = np.array([-4.5, -4.5, -4.5]), np.array([12.5, 4.5, 4.5])
 EDGES = np.linspace(-6.0, 1.5, 31)
 CHUNK = 65536
 RE_MIN, RE_MAX = 0.1, 2e6
-HF_REPO, WEIGHTS = "jonasw247/flow-around-stuff", "fas-large.safetensors"
+HF_REPO, WEIGHTS = "jonasw247/flow-around-stuff", "fas-tiny.safetensors"
+OLD_WEIGHTS = "fas-large.safetensors"                  # the same file under its earlier name
 
 
 class Fourier(nn.Module):
@@ -114,10 +115,13 @@ class FlowAroundStuff(nn.Module):
 
 
 def find_weights():
-    for f in (Path(WEIGHTS), Path(__file__).with_name(WEIGHTS)):
+    for f in (Path(WEIGHTS), Path(__file__).with_name(WEIGHTS), Path(OLD_WEIGHTS), Path(__file__).with_name(OLD_WEIGHTS)):
         if f.is_file():
             return f
-    from huggingface_hub import hf_hub_download
+    from huggingface_hub import hf_hub_download, try_to_load_from_cache
+    old = try_to_load_from_cache(HF_REPO, OLD_WEIGHTS)
+    if isinstance(old, str):                                # downloaded before the rename: no second download
+        return old
     try:
         return hf_hub_download(HF_REPO, WEIGHTS)
     except Exception as e:
